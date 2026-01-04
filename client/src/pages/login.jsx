@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useGoogleLogin } from "@react-oauth/google";
 import api from "../api/axios";
 import './login.css'
 
@@ -37,6 +38,27 @@ const Login = () => {
         }
     };
 
+    const handleGoogleLogin = useGoogleLogin({
+        onSuccess: async (response) => {
+            try {
+                // Step 1: Get the code from Google
+                const { code } = response;
+                
+                // Step 2: Send code to YOUR backend
+                const result = await api.post('http://localhost:5000/auth/google', {
+                    code, 
+                });
+                
+                console.log("Backend login success:", result.data);
+                navigate('/');
+            } catch (error) {
+                console.error("Backend login failed:", error);
+            }
+        },
+        onError: (error) => console.log(error),
+        flow: "auth-code", // Keeps returning a code
+    });
+
     useEffect(() => {
         const hour = new Date().getHours();
         if (hour >= 19 || hour < 6) {
@@ -60,6 +82,9 @@ const Login = () => {
                 </div>
                 <div className="submit-btn">
                     <button type="submit">Submit</button>
+                </div>
+                <div className="google-login-btn">
+                    <button type="button" onClick={handleGoogleLogin}>Login with Google</button>
                 </div>
                 {error && <p className="error-msg">{error}</p>}
             </form>

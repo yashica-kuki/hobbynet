@@ -1,12 +1,13 @@
-// app.js
-const express = require("express");
-const cors = require("cors");
-const dotenv = require("dotenv");
-dotenv.config();
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
 
 // Import Routes
-const userRoutes = require("./Routes/userRoutes");
-const dashboardRoutes = require("./Routes/dashboardRoutes"); // <--- Add this
+import authRoutes from "./Routes/authRoutes.js"; // Note the .js
+import userRoutes from "./Routes/userRoutes.js";
+import dashboardRoutes from "./Routes/dashboardRoutes.js";
+
+dotenv.config();
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.get("/", (req, res) => {
 
 // Use Routes
 app.use("/users", userRoutes);
-app.use("/api", dashboardRoutes); // <--- Add this (Prefix with /api)
+app.use("/api", dashboardRoutes);
+app.use("/auth", authRoutes);
 
-module.exports = app;
+export default app; // Use export default

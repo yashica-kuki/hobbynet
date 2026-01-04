@@ -1,5 +1,5 @@
-const express = require("express");
-const { getDashboardData, createPost, toggleLike, joinCommunity } = require("../Controllers/dashboardController");
+import express from "express";
+import { getDashboardData, createPost, toggleLike, joinCommunity } from "../Controllers/dashboardController.js";
 
 const router = express.Router();
 
@@ -10,4 +10,4 @@ router.post("/post/create", createPost);
 router.post("/post/like", toggleLike);
 router.post("/community/join", joinCommunity);
 
-module.exports = router;
+export default router;

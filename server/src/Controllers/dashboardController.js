@@ -1,26 +1,23 @@
-// Controllers/dashboardController.js
-const prisma = require("../db");
+import prisma from "../db.js";
 
-const getDashboardData = async (req, res) => {
+export const getDashboardData = async (req, res) => {
   const userId = parseInt(req.params.userId);
 
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
-        communities: true, // Specific groups joined
-        hobbies: true,     // Broad interests
+        communities: true,
+        hobbies: true,
         _count: { select: { posts: true, followedBy: true } }
       }
     });
 
     if (!user) return res.status(404).json({ error: "User not found" });
 
-    // 1. Get IDs of joined communities
     const communityIds = user.communities.map(c => c.id);
     const hobbyIds = user.hobbies.map(h => h.id);
 
-    // 2. Feed: Posts from joined Communities
     const posts = await prisma.post.findMany({
       where: { communityId: { in: communityIds } },
       orderBy: { createdAt: 'desc' },
@@ -32,17 +29,14 @@ const getDashboardData = async (req, res) => {
       }
     });
 
-    // 3. Discover: Suggest Communities that belong to my Hobbies
-    // BUT exclude communities I'm already in.
     const suggestedCommunities = await prisma.community.findMany({
       where: {
-        hobbyId: { in: hobbyIds }, // Match my interests
-        id: { notIn: communityIds } // Don't show what I already joined
+        hobbyId: { in: hobbyIds },
+        id: { notIn: communityIds }
       },
       take: 5
     });
 
-    // 4. Trending Communities (Most members)
     const trendingCommunities = await prisma.community.findMany({
       orderBy: { members: { _count: 'desc' } },
       take: 3,
@@ -86,7 +80,7 @@ const getDashboardData = async (req, res) => {
   }
 };
 
-const createPost = async (req, res) => {
+export const createPost = async (req, res) => {
   try {
     const { title, content, communityId, userId } = req.body;
     await prisma.post.create({
@@ -98,11 +92,12 @@ const createPost = async (req, res) => {
     });
     res.json({ message: "Post created" });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: "Failed to create post" });
   }
 };
 
-const joinCommunity = async (req, res) => {
+export const joinCommunity = async (req, res) => {
     try {
         const { userId, communityId } = req.body;
         await prisma.user.update({
@@ -111,11 +106,40 @@ const joinCommunity = async (req, res) => {
         });
         res.json({ success: true });
     } catch (error) {
+        console.error(error);
         res.status(500).json({ error: "Failed to join" });
     }
 }
 
-// NOTE: toggleLike is same as before, ensure it's exported
-const toggleLike = async (req, res) => { /* same as before */ };
+export const toggleLike = async (req, res) => {
+  try {
+    const { userId, postId } = req.body;
+    
+    const existingLike = await prisma.like.findUnique({
+      where: {
+        postId_userId: {
+          postId: parseInt(postId),
+          userId: parseInt(userId)
+        }
+      }
+    });
 
-module.exports = { getDashboardData, createPost, joinCommunity, toggleLike };
+    if (existingLike) {
+      await prisma.like.delete({
+        where: { id: existingLike.id }
+      });
+      res.json({ liked: false });
+    } else {
+      await prisma.like.create({
+        data: {
+          postId: parseInt(postId),
+          userId: parseInt(userId)
+        }
+      });
+      res.json({ liked: true });
+    }
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to toggle like" });
+  }
+};

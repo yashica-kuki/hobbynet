@@ -1,9 +1,9 @@
-const prisma = require("../db");
-const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
+import prisma from "../db.js"; // Ensure db.js uses export default
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
-// 1. New function to get list of hobbies for the dropdown
-const getHobbies = async (req, res) => {
+// 1. Get list of hobbies
+export const getHobbies = async (req, res) => {
   try {
     const hobbies = await prisma.hobby.findMany({
       select: { name: true }
@@ -14,10 +14,9 @@ const getHobbies = async (req, res) => {
   }
 };
 
-// 2. Updated Register function
-const registerUser = async (req, res) => {
+// 2. Register User
+export const registerUser = async (req, res) => {
   try {
-    // added hobbyName to request body
     const { name, email, password, hobbyName } = req.body; 
 
     if (!name || !email || !password || !hobbyName) {
@@ -31,22 +30,22 @@ const registerUser = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // --- THE MAGIC PART ---
     const user = await prisma.user.create({
       data: {
         name,
         email,
         password: hashedPassword,
-        username: `@${name.split(' ')[0].toLowerCase()}${Math.floor(Math.random() * 1000)}`, // Auto-generate username
+        username: `@${name.split(' ')[0].toLowerCase()}${Math.floor(Math.random() * 1000)}`,
+        avatar: "JD",
         hobbies: {
           connectOrCreate: {
-            where: { name: hobbyName }, // Look for hobby with this name
-            create: { name: hobbyName }, // If not found, create it
+            where: { name: hobbyName },
+            create: { name: hobbyName },
           },
         },
       },
       include: {
-        hobbies: true // Return the hobbies in the response so we can see it worked
+        hobbies: true 
       }
     });
 
@@ -57,7 +56,8 @@ const registerUser = async (req, res) => {
   }
 };
 
-const loginUser = async (req, res) => {
+// 3. Login User
+export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -75,20 +75,21 @@ const loginUser = async (req, res) => {
       return res.status(400).json({ error: "Invalid email or password" });
     }
 
-    // --- GENERATE TOKEN ---
     const token = jwt.sign(
       { id: user.id, email: user.email },
-      process.env.JWT_SECRET || "your_secret_key", // Use .env in production
+      process.env.JWT_SECRET || "your_secret_key",
       { expiresIn: "1h" }
     );
 
     res.status(200).json({
       message: "Login successful",
-      token, // Send the token to frontend
+      token,
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
+        username: user.username,
+        avatar: user.avatar
       },
     });
   } catch (err) {
@@ -96,5 +97,3 @@ const loginUser = async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 };
-
-module.exports = { registerUser, loginUser, getHobbies};
