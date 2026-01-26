@@ -10,6 +10,7 @@ const Login = lazy(() => import('./pages/login'));
 const RegisterPage = lazy(() => import('./pages/register'));
 const Dashboard = lazy(() => import('./pages/dashboard'));
 const Profile = lazy(() => import("./pages/profile"));
+import Onboarding from './pages/onboarding';
 
 // Create a simple loading spinner component
 const PageLoader = () => (
@@ -29,6 +30,7 @@ function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/onboarding" element={<Onboarding />} />
           </Routes>
         </Suspense>
       </Router>

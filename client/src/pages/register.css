@@ -1,49 +1,26 @@
 /* ================= VARIABLES ================= */
 :root {
-  /* --- Professional Color Palette (Indigo/Zinc) --- */
-  --primary: #6366f1;       /* Indigo 500 */
-  --primary-hover: #4f46e5; /* Indigo 600 */
-  --primary-light: #e0e7ff; /* Indigo 100 */
-  
-  --bg-body: #f8fafc;       /* Slate 50 */
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --primary-light: #e0e7ff;
+  --bg-body: #f8fafc;
   --bg-card: #ffffff;
-  
-  --text-main: #0f172a;     /* Slate 900 */
-  --text-secondary: #64748b;/* Slate 500 */
-  --text-muted: #94a3b8;    /* Slate 400 */
-  
-  --border: #e2e8f0;        /* Slate 200 */
-  
-  /* Shadows */
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  
-  /* Radius */
+  --text-main: #0f172a;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --border: #e2e8f0;
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
   --radius-md: 0.5rem;
   --radius-xl: 1rem;
 }
 
-/* --- PREMIUM DARK MODE (Deep Obsidian) --- */
 body.dark-mode {
-  --bg-body: #030712;       /* Deep Obsidian */
-  --bg-card: #0f111a;       /* Dark Blue-Grey */
-  
+  --bg-body: #030712;
+  --bg-card: #0f111a;
   --text-main: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #64748b;
-  
-  --border: rgba(255, 255, 255, 0.08); /* Translucent border */
-  
-  --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-}
-
-/* ================= RESET & BASE ================= */
-body {
-  margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: var(--bg-body);
-  color: var(--text-main);
-  transition: background-color 0.3s ease, color 0.3s ease;
-  line-height: 1.6;
+  --border: rgba(255, 255, 255, 0.08);
 }
 
 /* ================= CONTAINER ================= */
@@ -52,9 +29,8 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 20px;
+  padding: 1.5rem; /* Padding prevents edge sticking on mobile */
   background-color: var(--bg-body);
-  /* Matching grid pattern from Login */
   background-image: radial-gradient(var(--border) 1px, transparent 1px);
   background-size: 32px 32px;
 }
@@ -65,7 +41,7 @@ body {
   border-radius: var(--radius-xl);
   padding: 2.5rem;
   width: 100%;
-  max-width: 480px;
+  max-width: 480px; /* Cap width on desktop */
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--border);
   animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
@@ -76,7 +52,6 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Title */
 .register-card h2 {
   text-align: center;
   margin-bottom: 2rem;
@@ -87,9 +62,7 @@ body {
 }
 
 /* ================= FORM GROUPS ================= */
-.form-group {
-  margin-bottom: 1.25rem;
-}
+.form-group { margin-bottom: 1.25rem; }
 
 .form-group label {
   display: block;
@@ -105,25 +78,22 @@ body {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   outline: none;
-  font-size: 0.95rem;
+  font-size: 1rem; /* 16px prevents zoom on iOS */
   background: var(--bg-body);
   color: var(--text-main);
   transition: all 0.2s ease;
 }
 
-/* Input Focus */
 .form-group input:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 4px var(--primary-light);
   background: var(--bg-card);
 }
 
-/* Dark mode specific focus glow */
 body.dark-mode .form-group input:focus {
   box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
 }
 
-/* Error messages */
 .error {
   color: #ef4444;
   font-size: 0.85rem;
@@ -131,7 +101,6 @@ body.dark-mode .form-group input:focus {
   font-weight: 500;
 }
 
-/* Message */
 .message {
   text-align: center;
   margin-bottom: 1rem;
@@ -140,7 +109,7 @@ body.dark-mode .form-group input:focus {
   color: var(--text-secondary);
 }
 
-/* ================= PRIMARY BUTTON (Register) ================= */
+/* ================= BUTTONS ================= */
 .btn-submit {
   width: 100%;
   padding: 0.85rem;
@@ -153,23 +122,13 @@ body.dark-mode .form-group input:focus {
   color: #fff;
   transition: all 0.2s ease;
   margin-top: 1rem;
-  box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
 }
 
 .btn-submit:hover {
   background: var(--primary-hover);
   transform: translateY(-2px);
-  box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4);
 }
 
-.btn-submit:disabled {
-  background: var(--text-muted);
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-/* ================= GOOGLE BUTTON ================= */
 .google-login-btn button {
   width: 100%;
   padding: 0.85rem;
@@ -178,22 +137,33 @@ body.dark-mode .form-group input:focus {
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  background: transparent; /* Transparent to pick up card bg */
+  background: transparent;
   color: var(--text-main);
   transition: all 0.2s ease;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 10px; /* Space for an icon if you add one later */
+  gap: 10px;
 }
 
 .google-login-btn button:hover {
   background-color: var(--bg-body);
   border-color: var(--text-secondary);
-  transform: translateY(-1px);
 }
 
-/* Dark mode adjustment for Google button hover */
-body.dark-mode .google-login-btn button:hover {
-  background-color: rgba(255, 255, 255, 0.05);
+/* ================= MOBILE OPTIMIZATION ================= */
+@media (max-width: 480px) {
+  .register-card {
+    padding: 1.5rem; /* Less padding on small screens */
+    width: 100%;
+  }
+  
+  .register-card h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .register-container {
+    padding: 1rem;
+  }
 }

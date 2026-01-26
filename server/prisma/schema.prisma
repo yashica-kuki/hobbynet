@@ -9,6 +9,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// --- USER & AUTH ---
 model User {
   id        Int      @id @default(autoincrement())
   name      String
@@ -17,80 +18,119 @@ model User {
   username  String?  @unique
   avatar    String?
   
-  // 1. User selects Broad Hobbies (Interests)
-  hobbies   Hobby[]  @relation("UserHobbies") 
+  // New Profile Fields
+  bio       String?
+  location  String?
+  website   String?
 
-  // 2. User joins specific Niche Communities
-  communities Community[] @relation("UserCommunities")
-
-  posts       Post[]
-  comments    Comment[]
-  likes       Like[]
+  // Relations
+  hobbies       Hobby[]       @relation("UserHobbies")
+  memberships   Membership[]  // Replaces implicit communities relation
   
-  followedBy  User[]   @relation("UserFollows")
-  following   User[]   @relation("UserFollows")
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  
+  notifications Notification[] @relation("UserNotifications")
+
+  // Social Graph (Followers)
+  followedBy    User[]  @relation("UserFollows")
+  following     User[]  @relation("UserFollows")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
+// --- INTERESTS ---
 model Hobby {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique // e.g. "Gaming", "Art"
-  
-  // Relations
+  id          Int         @id @default(autoincrement())
+  name        String      @unique
   users       User[]      @relation("UserHobbies")
-  communities Community[] // One Hobby has many specific communities
-
+  communities Community[]
+  
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
 
 model Community {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique // e.g. "Minecraft Server", "Oil Painting"
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
   description String?
-  iconName    String?  @default("Users")
-  colorHex    String?  @default("#6366f1")
+  iconName    String?      @default("Users")
+  colorHex    String?      @default("#6366f1")
 
-  // Link Community to a Parent Hobby
   hobbyId     Int?
-  hobby       Hobby?   @relation(fields: [hobbyId], references: [id])
-  
-  members     User[]   @relation("UserCommunities")
+  hobby       Hobby?       @relation(fields: [hobbyId], references: [id])
+
+  // Explicit Relation for Roles
+  members     Membership[]
   posts       Post[]
-  
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
 
+// --- EXPLICIT MEMBERSHIP (JOIN TABLE) ---
+model Membership {
+  id          Int       @id @default(autoincrement())
+  role        Role      @default(MEMBER)
+  joinedAt    DateTime  @default(now())
+
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id])
+
+  communityId Int
+  community   Community @relation(fields: [communityId], references: [id])
+
+  @@unique([userId, communityId]) // User cannot join the same community twice
+}
+
+enum Role {
+  ADMIN
+  MODERATOR
+  MEMBER
+}
+
+// --- CONTENT ---
 model Post {
-  id          Int      @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   title       String
   content     String
   
+  // Media Support (Cloudinary URLs)
+  imageUrl    String?   
+  attachments String[]
+
+  // Soft Delete Support
+  deletedAt   DateTime? 
+
   authorId    Int
-  author      User     @relation(fields: [authorId], references: [id])
-  
-  // Posts belong to a specific Community
+  author      User      @relation(fields: [authorId], references: [id])
+
   communityId Int
   community   Community @relation(fields: [communityId], references: [id])
-  
+
   likes       Like[]
   comments    Comment[]
-  
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  // Indexes for faster feed fetching
+  @@index([communityId, createdAt(sort: Desc)])
+  @@index([authorId])
 }
 
-// Keep Comment and Like models as is...
 model Comment {
   id        Int      @id @default(autoincrement())
   content   String
+  
   postId    Int
   post      Post     @relation(fields: [postId], references: [id])
+  
   authorId  Int
   author    User     @relation(fields: [authorId], references: [id])
+  
   createdAt DateTime @default(now())
 }
 
@@ -100,5 +140,22 @@ model Like {
   post      Post     @relation(fields: [postId], references: [id])
   userId    Int
   user      User     @relation(fields: [userId], references: [id])
-  @@unique([postId, userId])
+
+  @@unique([postId, userId]) // Prevent double liking
+}
+
+// --- NOTIFICATIONS ---
+model Notification {
+  id        Int      @id @default(autoincrement())
+  type      String   // "LIKE", "COMMENT", "FOLLOW", "SYSTEM"
+  message   String?
+  read      Boolean  @default(false)
+
+  userId    Int      // Receiver
+  user      User     @relation("UserNotifications", fields: [userId], references: [id])
+
+  senderId  Int?     // Triggered by (optional)
+  postId    Int?     // Related content (optional)
+
+  createdAt DateTime @default(now())
 }

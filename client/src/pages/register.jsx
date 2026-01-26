@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import api from "../api/axios";
 import { useGoogleLogin } from '@react-oauth/google';
 import "./register.css";
-import { useNavigate, Link } from "react-router-dom"; // <--- ADDED Link
+import { useNavigate } from "react-router-dom";
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -10,27 +10,21 @@ export default function RegisterPage() {
     email: "",
     password: "",
     confirmPassword: "",
-    hobbyName: "", 
   });
 
-  const [existingHobbies, setExistingHobbies] = useState([]);
   const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState("");
-  const [generalError, setGeneralError] = useState(""); // <--- ADDED for API errors
+  const [generalError, setGeneralError] = useState("");
   const navigate = useNavigate();
 
-  // Fetch existing hobbies when page loads
-  useEffect(() => {
-    const fetchHobbies = async () => {
-        try {
-            const res = await api.get("/users/hobbies");
-            setExistingHobbies(res.data);
-        } catch (err) {
-            console.error("Could not load hobbies", err);
-        }
-    };
-    fetchHobbies();
-  }, []);
+  // --- LOGIC TO DECIDE WHERE TO GO ---
+  const handleAuthSuccess = (userData) => {
+    // Check if user already has hobbies (from backend)
+    if (userData.hobbies && userData.hobbies.length > 0) {
+        navigate('/dashboard'); // Profile is complete
+    } else {
+        navigate('/onboarding'); // Profile needs hobby
+    }
+  };
 
   const validate = () => {
     const newErrors = {};
@@ -38,28 +32,30 @@ export default function RegisterPage() {
     if (!form.email.includes("@")) newErrors.email = "Valid email is required";
     if (form.password.length < 6) newErrors.password = "Password min 6 chars";
     if (form.password !== form.confirmPassword) newErrors.confirmPassword = "Passwords do not match";
-    if (!form.hobbyName.trim()) newErrors.hobbyName = "Please add a hobby";
     return newErrors;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage("");
     setGeneralError("");
     const validationErrors = validate();
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
     try {
-      await api.post("/users/register", form);
-      setMessage("✅ Registration successful! Redirecting...");
-      setTimeout(() => navigate("/login"), 1500);
-    } catch (err) {
-      if (err.response?.data?.error) {
-         setGeneralError("❌ " + err.response.data.error);
+      const res = await api.post("/users/register", form);
+      // Assuming register returns token/user immediately, or we redirect to login
+      // If your API logs them in automatically:
+      if (res.data.token) {
+          localStorage.setItem('token', res.data.token);
+          localStorage.setItem('user', JSON.stringify(res.data.user));
+          handleAuthSuccess(res.data.user);
       } else {
-         setGeneralError("❌ Registration failed.");
+          // If register just creates account but requires login
+          navigate("/login");
       }
+    } catch (err) {
+      setGeneralError(err.response?.data?.error || "Registration failed.");
     }
   };
 
@@ -67,14 +63,14 @@ export default function RegisterPage() {
     onSuccess: async (response) => {
       try {
         const { code } = response;
-        // Call the SAME backend endpoint (Port 5000)
         const result = await api.post('http://localhost:5000/auth/google', { code });
         
-        // Save Token & User (Just like Login)
         localStorage.setItem('token', result.data.token);
         localStorage.setItem('user', JSON.stringify(result.data.user));
 
-        navigate('/dashboard'); // Go straight to dashboard
+        // CHECK IF USER NEEDS ONBOARDING
+        handleAuthSuccess(result.data.user);
+
       } catch (error) {
         console.error("Google Register Failed:", error);
         setGeneralError("Google Sign-in failed. Please try again.");
@@ -88,11 +84,19 @@ export default function RegisterPage() {
     <div className="register-container">
       <div className="register-card">
         <h2>Join the Community</h2>
-        {message && <p className="message success" style={{color: 'green'}}>{message}</p>}
         {generalError && <p className="message error" style={{color: 'red'}}>{generalError}</p>}
 
         <form onSubmit={handleSubmit}>
-          {/* Name Input */}
+          
+          <div className="google-login-btn" style={{marginBottom: '20px'}}>
+            <button type="button" onClick={() => handleGoogleLogin()}>
+              Sign up with Google
+            </button>
+          </div>
+
+          <div style={{textAlign: 'center', margin: '15px 0', color: '#888'}}>OR</div>
+
+          {/* Name */}
           <div className="form-group">
             <label>Full Name</label>
             <input
@@ -103,26 +107,7 @@ export default function RegisterPage() {
             {errors.name && <p className="error">{errors.name}</p>}
           </div>
 
-          {/* HOBBY INPUT WITH AUTOCOMPLETE */}
-          <div className="form-group">
-            <label>Primary Hobby</label>
-            <input
-              list="hobby-options" 
-              type="text"
-              placeholder="e.g. Photography, Gaming, Hiking..."
-              value={form.hobbyName}
-              onChange={(e) => setForm({ ...form, hobbyName: e.target.value })}
-            />
-            {/* The Datalist: Shows options but allows custom typing */}
-            <datalist id="hobby-options">
-                {existingHobbies.map((h, index) => (
-                    <option key={index} value={h.name} />
-                ))}
-            </datalist>
-            {errors.hobbyName && <p className="error">{errors.hobbyName}</p>}
-          </div>
-
-          {/* Email Input */}
+          {/* Email */}
           <div className="form-group">
             <label>Email</label>
             <input
@@ -133,7 +118,7 @@ export default function RegisterPage() {
             {errors.email && <p className="error">{errors.email}</p>}
           </div>
 
-          {/* Password Inputs */}
+          {/* Password */}
           <div className="form-group">
             <label>Password</label>
             <input
@@ -155,15 +140,9 @@ export default function RegisterPage() {
           </div>
 
           <button type="submit" className="btn-submit">Register</button>
-          
-          <div className="google-login-btn" style={{marginTop: '10px'}}>
-            <button type="button" onClick={() => handleGoogleLogin()}>
-              Sign up with Google
-            </button>
-          </div>
 
           <p style={{marginTop: '15px', textAlign: 'center'}}>
-            Already have an account? <button className="google-login-btn" onClick={() => navigate('/login')}>Login</button>
+            Already have an account? <button type="button" className="btn-link" onClick={() => navigate('/login')} style={{background:'none', border:'none', color:'blue', cursor:'pointer', textDecoration:'underline'}}>Login</button>
           </p>
         </form>
       </div>

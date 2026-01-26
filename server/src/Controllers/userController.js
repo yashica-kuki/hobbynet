@@ -1,8 +1,8 @@
-import prisma from "../db.js"; // Ensure db.js uses export default
+import prisma from "../db.js"; 
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
-// 1. Get list of hobbies
+// 1. Get list of hobbies (For the autocomplete dropdown)
 export const getHobbies = async (req, res) => {
   try {
     const hobbies = await prisma.hobby.findMany({
@@ -14,13 +14,14 @@ export const getHobbies = async (req, res) => {
   }
 };
 
-// 2. Register User
+// 2. Register User (SIMPLIFIED - No Hobby Required yet)
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, password, hobbyName } = req.body; 
+    // Removed hobbyName from here
+    const { name, email, password } = req.body; 
 
-    if (!name || !email || !password || !hobbyName) {
-      return res.status(400).json({ error: "All fields including hobby are required" });
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: "All fields are required" });
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -37,26 +38,30 @@ export const registerUser = async (req, res) => {
         password: hashedPassword,
         username: `@${name.split(' ')[0].toLowerCase()}${Math.floor(Math.random() * 1000)}`,
         avatar: "JD",
-        hobbies: {
-          connectOrCreate: {
-            where: { name: hobbyName },
-            create: { name: hobbyName },
-          },
-        },
-      },
-      include: {
-        hobbies: true 
+        // Hobbies section removed. We do this in onboarding now.
       }
     });
 
-    res.status(201).json({ message: "User registered successfully", user });
+    // Create Token immediately so they are logged in
+    const token = jwt.sign(
+      { id: user.id, email: user.email },
+      process.env.JWT_SECRET || "your_secret_key",
+      { expiresIn: "1h" }
+    );
+
+    res.status(201).json({ 
+        message: "User registered successfully", 
+        token, 
+        user 
+    });
+
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
   }
 };
 
-// 3. Login User
+// 3. Login User (UPDATED to return Hobbies)
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -65,7 +70,12 @@ export const loginUser = async (req, res) => {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    // UPDATED: Include hobbies so frontend knows if they need onboarding
+    const user = await prisma.user.findUnique({ 
+        where: { email },
+        include: { hobbies: true } 
+    });
+
     if (!user) {
       return res.status(400).json({ error: "Invalid email or password" });
     }
@@ -89,7 +99,8 @@ export const loginUser = async (req, res) => {
         name: user.name,
         email: user.email,
         username: user.username,
-        avatar: user.avatar
+        avatar: user.avatar,
+        hobbies: user.hobbies // <--- Important for your redirect logic
       },
     });
   } catch (err) {
@@ -97,3 +108,34 @@ export const loginUser = async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 };
+
+// 4. Complete Onboarding (NEW FUNCTION)
+export const completeOnboarding = async (req, res) => {
+    const { userId, hobbyName } = req.body;
+  
+    if (!hobbyName) {
+      return res.status(400).json({ error: "Hobby is required" });
+    }
+  
+    try {
+      const updatedUser = await prisma.user.update({
+        where: { id: parseInt(userId) },
+        data: {
+          hobbies: {
+            connectOrCreate: {
+              where: { name: hobbyName },
+              create: { name: hobbyName }
+            }
+          }
+        },
+        include: {
+          hobbies: true // Return updated hobbies
+        }
+      });
+  
+      res.json({ message: "Profile updated", user: updatedUser });
+    } catch (error) {
+      console.error("Onboarding Error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  };
