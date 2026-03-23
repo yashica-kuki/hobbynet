@@ -1,0 +1,10 @@
+version: '3'
+services:
+  elasticsearch:
+    image: elasticsearch:7.17.9  # <--- Note: No "docker.elastic.co" prefix
+    container_name: hobby-elastic
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"

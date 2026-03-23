@@ -139,3 +139,24 @@ export const completeOnboarding = async (req, res) => {
       res.status(500).json({ error: "Failed to update profile" });
     }
   };
+
+// 5. Update User Profile
+export const updateUserProfile = async (req, res) => {
+  const { userId, name, bio, location, website } = req.body;
+
+  try {
+    const updatedUser = await prisma.user.update({
+      where: { id: parseInt(userId) },
+      data: { 
+        name, 
+        bio, 
+        location, 
+        website 
+      },
+    });
+    res.json(updatedUser);
+  } catch (error) {
+    console.error("Update failed:", error);
+    res.status(500).json({ error: "Failed to update profile" });
+  }
+};

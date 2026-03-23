@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import SearchBar from '../pages/searchBar'; 
 import { 
   Sparkles, 
   ArrowRight, 
@@ -11,35 +12,38 @@ import {
   Camera, 
   Gamepad2, 
   Music, 
-  Sprout, 
-  Sun, 
-  Moon 
+  Sprout 
 } from "lucide-react";
 import './home.css'; 
 
 const Home = () => {
-  const [darkMode, setDarkMode] = useState(false);
-  const [user, setUser] = useState(null); // Track login status
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem('theme') === 'dark' || false;
+  });
+  const [user, setUser] = useState(null);
 
-  // Check for User & Dark Mode on Mount
   useEffect(() => {
-    // 1. Check Dark Mode
+    // Sync theme with body and storage
     if (darkMode) {
       document.body.classList.add('dark-mode');
+      localStorage.setItem('theme', 'dark');
     } else {
       document.body.classList.remove('dark-mode');
+      localStorage.setItem('theme', 'light');
     }
 
-    // 2. Check Login Status
+    // Auth check
     const storedUser = localStorage.getItem("user");
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch (e) {
+        console.error("User data sync error", e);
+      }
     }
   }, [darkMode]);
 
-  const toggleDark = () => {
-    setDarkMode(!darkMode);
-  };
+  const toggleDark = () => setDarkMode(!darkMode);
 
   const categories = [
     { name: "Art & Drawing", icon: Palette, colorClass: "icon-pink" },
@@ -50,7 +54,7 @@ const Home = () => {
     { name: "Gardening", icon: Sprout, colorClass: "icon-green" },
   ];
 
-  const users = [
+  const featuredUsers = [
     { name: "Aryan", role: "Painter", img: "https://i.pravatar.cc/100?img=5" },
     { name: "Meera", role: "Coder", img: "https://i.pravatar.cc/100?img=20" },
     { name: "Vikram", role: "Musician", img: "https://i.pravatar.cc/100?img=12" },
@@ -60,7 +64,6 @@ const Home = () => {
   return (
     <div className={`app-container ${darkMode ? 'dark' : ''}`}>
       
-      {/* HEADER */}
       <header className="main-header">
         <div className="container header-content">
           <div className="logo-section">
@@ -70,51 +73,29 @@ const Home = () => {
 
           <nav className="nav-links">
             <Link to="/">Home</Link>
-            {/* FIX: Only show Dashboard link if logged in */}
             {user && <Link to="/dashboard">Dashboard</Link>}
             <Link to="/explore">Explore</Link>
-            <Link to="/about">About</Link>
           </nav>
 
           <div className="header-actions">
-            {/* Theme Toggle */}
             <label className="ui-switch">
-              <input 
-                type="checkbox" 
-                checked={darkMode} 
-                onChange={toggleDark} 
-              />
-              <div className="slider">
-                <div className="circle"></div>
-              </div>
+              <input type="checkbox" checked={darkMode} onChange={toggleDark} />
+              <div className="slider"><div className="circle"></div></div>
             </label>
 
-            {/* FIX: Conditional Buttons based on login status */}
             {user ? (
               <Link to="/dashboard">
                 <button className="btn">
-                    <span className="btn-text-one">Dashboard</span>
-                    <span className="btn-text-two">Let's Go!</span>
+                  <span className="btn-text-one">Dashboard</span>
+                  <span className="btn-text-two">Go!</span>
                 </button>
               </Link>
             ) : (
-              <>
-                <Link to="/login">
-                    <button className="btn">
-                        <span className="btn-text-one">Login</span>
-                        <span className="btn-text-two">Hobbyist!</span>
-                    </button>
-                </Link>
-
-                <Link to="/register">
-                    <button className="btn">
-                        <span className="btn-text-one">Register</span>
-                        <span className="btn-text-two">Great!</span>
-                    </button>
-                </Link>
-              </>
+              <div className="auth-btns">
+                <Link to="/login"><button className="btn mr-2">Login</button></Link>
+                <Link to="/register"><button className="btn">Join Free</button></Link>
+              </div>
             )}
-
           </div>
         </div>
       </header>
@@ -127,7 +108,7 @@ const Home = () => {
           
           <div className="container hero-content">
             <div className="badge">
-              <Star size={16} /> Join fellow hobbyists worldwide
+              <Star size={16} /> Connecting {user ? user.username : 'Hobbyists'} worldwide
             </div>
             
             <h1 className="hero-title">
@@ -135,20 +116,15 @@ const Home = () => {
               <span className="gradient-text">follow your passion</span>
             </h1>
             
-            <div className="search-wrapper">
-                <input 
-                  type="text" 
-                  placeholder="Search your passion..." 
-                  className="hero-search"
-                />
-                <button className="search-btn">Search</button>
+            {/* SEARCH COMPONENT WRAPPER */}
+            <div className="search-outer-wrapper">
+                <SearchBar />
             </div>
 
             <div className="hero-cta">
-              {/* FIX: Direct to Dashboard if logged in, Register if not */}
               <Link to={user ? "/dashboard" : "/register"}>
                 <button className="cta-btn">
-                  {user ? "Go to Dashboard" : "Get Started"} <ArrowRight size={20} />
+                  Explore Communities <ArrowRight size={20} />
                 </button>
               </Link>
             </div>
@@ -160,15 +136,12 @@ const Home = () => {
           <div className="container">
             <div className="section-header">
               <h2>Popular Hobby Categories</h2>
-              <p>Dive into communities built around what you love.</p>
+              <p>Join communities built around your favorite activities.</p>
             </div>
-            
             <div className="grid-container">
               {categories.map((cat) => (
                 <div key={cat.name} className="card category-card">
-                  <div className={`icon-box ${cat.colorClass}`}>
-                    <cat.icon size={28} />
-                  </div>
+                  <div className={`icon-box ${cat.colorClass}`}><cat.icon size={28} /></div>
                   <h3>{cat.name}</h3>
                 </div>
               ))}
@@ -181,52 +154,37 @@ const Home = () => {
           <div className="container">
             <div className="section-header">
               <h2>Meet Fellow Hobbyists</h2>
-              <p>Connect with creators and enthusiasts just like you.</p>
             </div>
-
             <div className="grid-container user-grid">
-              {users.map((user) => (
-                <div key={user.name} className="card user-card">
+              {featuredUsers.map((item) => (
+                <div key={item.name} className="card user-card">
                   <div className="user-avatar-wrapper">
-                    <img src={user.img} alt={user.name} />
-                    <div className="online-dot"></div>
+                    <img src={item.img} alt={item.name} />
                   </div>
-                  <h3>{user.name}</h3>
-                  <div className="user-role">
-                    <Heart size={12} /> {user.role}
-                  </div>
+                  <h3>{item.name}</h3>
+                  <div className="user-role"><Heart size={12} /> {item.role}</div>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* CTA CARD */}
         <section className="section cta-section">
-          <div className="container">
+          <div className="container text-center">
             <div className="cta-card-gradient">
-              <Zap size={64} className="cta-icon" />
-              <h2>Ready to start your journey?</h2>
-              <p>Join thousands of hobbyists sharing their passions every day on Hobbynet.</p>
-              <Link to="/register">
-                <button className="white-btn">Create Free Account</button>
-              </Link>
+              <Zap size={48} className="cta-icon mb-4" />
+              <h2>Ready to share your hobby?</h2>
+              <Link to="/register"><button className="white-btn mt-4">Create Account</button></Link>
             </div>
           </div>
         </section>
       </main>
 
-      {/* FOOTER */}
       <footer className="main-footer">
         <div className="container footer-content">
-          <div className="logo-section">
-            <Sparkles className="icon-logo" size={20} />
-            <span>Hobbynet</span>
-          </div>
-          <p>© 2024 Hobbynet. All rights reserved.</p>
+          <p>© 2026 Hobbynet. Made with passion.</p>
         </div>
       </footer>
-
     </div>
   );
 };

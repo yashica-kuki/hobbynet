@@ -7,6 +7,7 @@ import authRoutes from "./Routes/authRoutes.js";
 import userRoutes from "./Routes/userRoutes.js";
 import dashboardRoutes from "./Routes/dashboardRoutes.js";
 import postRoutes from "./Routes/postRoutes.js"; // <--- 1. Import the new Post Routes
+import searchRoutes from "./Routes/searchRoutes.js";
 
 dotenv.config();
 
@@ -26,6 +27,8 @@ app.use("/users", userRoutes);
 // Mount both dashboard and post routes under '/api'
 app.use("/api", dashboardRoutes); 
 app.use("/api", postRoutes);      // <--- 2. Register it here!
+app.use("/api", searchRoutes);    // <--- 3. Register the search routes here!
+
 
 app.use("/auth", authRoutes);
 
